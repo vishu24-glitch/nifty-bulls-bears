@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Nifty Bulls & Bears (Weekly)</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    h1 { font-size: 24px; margin-bottom: 20px; }
+    .box { font-size: 20px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h1>NIFTY WEEKLY BULLS & BEARS</h1>
+  <div class="box" id="bulls">BULLS: Loading...</div>
+  <div class="box" id="bears">BEARS: Loading...</div>
+  <div class="box" id="ratio">RATIO: Loading...</div>
+
+  <script>
+    async function fetchData() {
+      try {
+        // Fetch option-chain JSON
+        const res = await fetch("https://www.nseindia.com/api/option-chain-indices?symbol=NIFTY", {
+          headers: {
+            "User-Agent": "Mozilla/5.0",
+            "Accept-Language": "en-US,en;q=0.9"
+          }
+        });
+
+        const data = await res.json();
+        const records = data.records.data;
+
+        // Auto-detect nearest weekly expiry
+        const allExp = [...new Set(records.map(r => r.expiryDate))];
+        const nearest = allExp[0];
+
+        let bulls = 0;
+        let bears = 0;
+
+        records.forEach(r => {
+          if (r.expiryDate === nearest) {
+            if (r.CE && r.CE.openInterest) bulls += r.CE.openInterest;
+            if (r.PE && r.PE.openInterest) bears += r.PE.openInterest;
+          }
+        });
+
+        document.getElementById("bulls").innerText = "BULLS: " + bulls.toLocaleString();
+        document.getElementById("bears").innerText = "BEARS: " + bears.toLocaleString();
+        document.getElementById("ratio").innerText = "RATIO: " + (bears / bulls).toFixed(2);
+      } catch (e) {
+        document.getElementById("bulls").innerText = "Error fetching data";
+      }
+    }
+
+    fetchData();
+  </script>
+</body>
+</html>
